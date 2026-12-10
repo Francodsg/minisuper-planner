@@ -62,6 +62,7 @@ http.createServer(async (req, res) => {
   const body = raw ? JSON.parse(raw) : null;
   try {
     // ---------------- Auth ----------------
+    if (url.pathname === '/auth/v1/health') return send(res, 200, { name: 'GoTrue', version: 'mock' });
     if (url.pathname === '/auth/v1/signup') {
       if (users.has(body.email)) return send(res, 422, { code: 'user_already_exists', msg: 'User already registered', message: 'User already registered' });
       const u = { id: crypto.randomUUID(), email: body.email, password: body.password, created_at: new Date().toISOString() };

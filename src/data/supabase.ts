@@ -35,6 +35,27 @@ export const supabase = createClient(url ?? 'http://localhost:54321', key || 'mi
   realtime: { params: { eventsPerSecond: 10 } },
 });
 
+/**
+ * Comprueba que el servidor de Supabase responda. Devuelve null si todo va bien o un
+ * mensaje en español (p. ej. cuando el proyecto gratuito está pausado por inactividad).
+ */
+export async function checkServer(timeoutMs = 10000): Promise<string | null> {
+  if (!url || !key) return null;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${url}/auth/v1/health`, { headers: { apikey: key }, signal: ctrl.signal });
+    if (r.ok) return null;
+    if (r.status === 401 || r.status === 403)
+      return `Supabase rechazó la clave pública (error ${r.status}). Revisa que VITE_SUPABASE_ANON_KEY sea la clave "anon" o "publishable" de tu proyecto.`;
+    return `Supabase respondió con error ${r.status}. Es probable que el proyecto esté pausado o en mantenimiento.`;
+  } catch {
+    return 'No se puede conectar con Supabase. Si tu proyecto es gratuito, probablemente se pausó por inactividad.';
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 /** Convierte errores de Supabase/Postgres en mensajes legibles. */
 export function friendlyError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
